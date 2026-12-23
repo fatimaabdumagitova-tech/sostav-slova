@@ -1393,7 +1393,14 @@ function hitLetter(V,cx){var n=V.L.length,best=0,bd=1e9;
   return best;}
 function clearHl(V){V.L.forEach(function(l){l.classList.remove("sel","pend");});}
 function hl(V,a,b,cls){clearHl(V);for(var i=a;i<=b&&i<V.L.length;i++)V.L[i].classList.add(cls||"sel");}
-function commit(V,a,b){clearHl(V);pend=null;resHide();var t=tool,n=V.L.length,m={t:t,a:a,b:b};if(a>=n){m.a=m.b=n;m.z=1;}
+/* мягкий (твёрдый) знак не отрывается от своей согласной: «т» в «-ть» — это «ть»; граница морфемы перед ь — только если она есть в правильном разборе */
+function snapSoft(V,a,b,t){var w=V.w,n=w.length,C=/[бвгджзйклмнпрстфхцчшщ]/,E=[];
+  (V.vars||(V.exp?[{exp:V.exp}]:[])).forEach(function(x){if(x&&x.exp)E=E.concat(x.exp);});
+  var cut=function(i){return E.some(function(e){return !e.z&&e.a===i;});};
+  if(b<n-1&&/[ьъ]/.test(w[b+1])&&C.test(w[b])&&!cut(b+1))b++;
+  if(t!=="e"&&a>0&&a<n&&/[ьъ]/.test(w[a])&&C.test(w[a-1])&&!cut(a))a--;
+  return [a,b];}
+function commit(V,a,b){clearHl(V);pend=null;resHide();var t=tool,n=V.L.length;if(a<n){var sn=snapSoft(V,a,Math.min(b,n-1),t);a=sn[0];b=sn[1];}var m={t:t,a:a,b:b};if(a>=n){m.a=m.b=n;m.z=1;}
   if(t!=="e"&&m.z)return;
   var rem=V.marks.filter(function(x){if(x.t!==t)return false;if(t==="e"||t==="b")return true;return !(x.b<m.a||x.a>m.b);});
   V.marks=V.marks.filter(function(x){return rem.indexOf(x)<0;});V.marks.forEach(function(x){x.bad=false;});
