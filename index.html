@@ -1220,10 +1220,10 @@ function loadFree(){setTask(st.own?(OWNTASK[st.own]||"Напечатай сво�
   $("fshow").onclick=showFree;$("fword").onkeydown=function(e){if(e.key==="Enter"){e.preventDefault();if(!st.V.length&&hasInk())freeCheck();else showFree();}};
   $("fsave").onclick=saveFree;
   showCheck();
-  fb(st.own?"Напечатай своё слово по теме и нажми «Показать». Потом "+OWNDO[ownMode()]+" и нажми «Проверить».":"Напечатай слово и нажми «Показать». Разбери его значками и нажми «Проверить» — получишь оценку. Написал слово ручкой? Поставь значки, напечатай это слово в строке справа и нажми «Проверить» — увидишь правильный разбор и сравнишь.","n");}
+  fb(st.own?"Напечатай слово и нажми «Показать». Потом "+OWNDO[ownMode()]+" и нажми «Проверить».":"Напечатай слово и нажми «Показать» или напиши его ручкой. Поставь значки и нажми «Проверить».","n");}
 /* «Своё слово» в разделе: тот же лист, значки — по теме раздела */
 var OWNT={root:["r"],end:["e"]};
-var OWNTASK={root:"Напечатай своё слово и найди в нём корень.",end:"Напечатай своё слово и найди в нём окончание.",adj:"Напечатай своё прилагательное и разбери его по составу.",verb:"Напечатай свой глагол — в неопределённой форме или в настоящем времени — и разбери его.",past:"Напечатай свой глагол в прошедшем времени и разбери его."};
+var OWNTASK={root:"Напечатай своё слово и найди в нём корень.",end:"Напечатай своё слово и найди в нём окончание.",adj:"Напечатай своё прилагательное и разбери его по составу.",verb:"Напечатай свой глагол (что делать? что делает?) и разбери его.",past:"Напечатай свой глагол в прошедшем времени и разбери его."};
 var OWNDO={r:"отметь корень",e:"отметь окончание",all:"разбери его значками"};
 var POSNEED={adj:["adj"],verb:["inf","pres"],past:["past"]},POSNAME={adj:"прилагательное",verb:"глагол в неопределённой форме или в настоящем времени",past:"глагол в прошедшем времени"};
 function ownTools(){return st&&st.own&&OWNT[st.own]?OWNT[st.own]:T5;}
@@ -1295,8 +1295,8 @@ function freeCheck(){
     fb("Слова "+q(st.V[0].w)+" нет в словаре тренажёра — разбор проверит учитель"+(ownMode()==="all"?" или сохранит его кнопкой «Учитель: сохранить разбор».":"."),"n");return;}
   var w=(($("fword")||{}).value||"").toLowerCase().replace(/[^а-яё]/g,"");
   if(!hasInk()){if(w){showFree();return;}
-    fb("Напечатай слово и нажми «Показать» — или напиши слово ручкой и поставь над ним значки. Потом нажми «Проверить».","n");bad();return;}
-  if(!w){fb("Ты написал слово ручкой. Напечатай это же слово в строке справа и снова нажми «Проверить» — покажу правильный разбор, сравни со своим.","n");
+    fb("Напечатай слово или напиши его ручкой и поставь значки. Потом нажми «Проверить».","n");bad();return;}
+  if(!w){fb("Напечатай в строке справа слово, которое написал, и снова нажми «Проверить».","n");
     var i=$("fword");i.focus();i.classList.remove("ask");void i.offsetWidth;i.classList.add("ask");return;}
   var F=findFree(w);
   if(!F){fb("Слова "+q(w)+" нет в словаре тренажёра — этот разбор проверит учитель.","n");return;}
@@ -1311,7 +1311,7 @@ function handCheck(w,E,S0){var C=gradeCats();st.hand={w:w,E:E,S:S0};resHide();
   var R=makeWord(host,w,fitFs(w,62,40,700),{fixed:true});place(R,host.offsetWidth/2,64,true);
   var old=st.Sv;st.Sv=S0;showAll(R,E.filter(function(m){return C.indexOf(m.t)>=0;}));
   $("rParts").textContent="Правильно: "+(ownMode()==="r"?((cnt0(E,"r")>1?"корни ":"корень ")+E.filter(byT("r")).map(function(x){return w.slice(x.a,x.b+1);}).join(", ")):ownMode()==="e"?(function(e){return e?(e.z?"окончание нулевое":"окончание -"+w.slice(e.a,e.b+1)):"окончания нет";})(E.filter(byT("e"))[0]):ansTxt(w,E,S0));
-  st.Sv=old;fb("Сравни значки на листе с правильным разбором: окончание, основа, корень, приставка, суффикс.","n");}
+  st.Sv=old;fb("Сравни значки на листе с правильным разбором.","n");}
 $("rOk").onclick=function(){if(!st||!st.hand)return;var mk=$("rMk");mk.className="rmk";$("rNum").textContent="5";
   $("rTxt").textContent="Верно! Молодец!";$("rSub").textContent="Разбор слова «"+st.hand.w+"» совпал с правильным.";
   $("rOk").hidden=true;$("rFix").hidden=true;$("rNew").hidden=false;win();toast("Верно!");salute();fb("Молодец! Слово "+q(st.hand.w)+" разобрано верно.","");};
@@ -1322,7 +1322,7 @@ function ownAns(V){var m=ownMode(),E=V.exp,w=V.w;
   return ansTxt(w,E,st.Sv);}
 function resHide(){var r=$("res");if(r&&!r.hidden){r.hidden=true;$("rWord").innerHTML="";}}
 $("rFix").onclick=function(){var hand=!$("rOk").hidden;resHide();
-  fb(hand?"Исправь разбор на листе: лишние значки сотри ластиком, недостающие поставь. Потом снова нажми «Проверить».":"Исправь значки, отмеченные красным: сотри их ластиком или поставь заново. Потом нажми «Проверить».","n");};
+  fb(hand?"Исправь значки на листе и снова нажми «Проверить».":"Исправь значки, отмеченные красным: сотри их ластиком или поставь заново. Потом нажми «Проверить».","n");};
 $("rShow").onclick=function(){var V=st.V[0];if(!V)return;var host=$("rWord");host.innerHTML="";$("rAns").hidden=false;
   var C=gradeCats(),R=makeWord(host,V.w,fitFs(V.w,62,40,700),{fixed:true});place(R,host.offsetWidth/2,64,true);showAll(R,V.exp.filter(function(m){return C.indexOf(m.t)>=0;}));
   $("rParts").textContent="Правильно: "+ownAns(V);$("rShow").hidden=true;$("rNew").hidden=false;};
