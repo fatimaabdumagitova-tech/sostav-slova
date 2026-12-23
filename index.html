@@ -568,6 +568,13 @@ p{margin:0}
 .metchip:focus-visible{outline:3px solid #2F3FD8;outline-offset:2px}
 .metchip[hidden]{display:none}
 
+/* салют */
+canvas.salute{position:absolute;left:0;top:0;width:1600px;height:900px;z-index:60;pointer-events:none}
+.rbtns .abtn.ok{background:#27B26A;border-color:#13864B;color:#fff;box-shadow:0 4px 0 #13864B}
+#rList[hidden]{display:none}
+@keyframes askp{0%,100%{box-shadow:0 0 0 0 #FFE14A00}40%{box-shadow:0 0 0 8px #FFE14A}}
+#fword.ask{animation:askp .9s 2}
+
 </style>
 </head>
 <body>
@@ -622,7 +629,7 @@ p{margin:0}
         <div class="rtop">
           <div class="rmk" id="rMk"><b id="rNum">5</b></div>
           <div class="rhead"><h3 id="rTxt">Отлично!</h3><p id="rSub"></p></div>
-          <div class="rbtns"><button class="abtn" id="rFix">✎ Исправить</button><button class="abtn" id="rShow">Показать разбор</button><button class="abtn" id="rNew">Новое слово</button></div>
+          <div class="rbtns"><button class="abtn" id="rFix">✎ Исправить</button><button class="abtn" id="rShow">Показать разбор</button><button class="abtn" id="rNew">Новое слово</button><button class="abtn ok" id="rOk" hidden>✓ Всё совпало</button></div>
         </div>
         <ul id="rList"></ul>
         <div id="rAns" hidden><div id="rWord"></div><p id="rParts"></p></div>
@@ -1210,9 +1217,10 @@ function learnBack(){if(st.done)return;if(st.quiz){st.quiz=false;showStep();retu
 function loadFree(){setTask(st.own?(OWNTASK[st.own]||"Напечатай своё слово и разбери его по составу."):"Напечатай или напиши слово и разбери его по составу.");
   $("hrow").innerHTML='<div class="finp" style="width:100%"><input id="fword" type="text" autocomplete="off" spellcheck="false" placeholder="'+(st.own?"своё слово":"слово")+'" aria-label="Слово для разбора"><button class="abtn" id="fshow">Показать</button></div><button class="abtn" id="tip"'+(st.own?"":' style="flex:1 1 100%"')+'>💡 Подсказка</button>'+(st.own?'<button class="abtn" id="ownX" title="Вернуться к заданиям раздела">← К заданиям</button>':'')+'<button class="abtn tch" id="fsave" hidden title="Для учителя: сохранить отмеченный разбор как правильный">👩‍🏫 Учитель: сохранить разбор</button>';
   $("tip").onclick=onTip;toolBtns(ownTools());if(st.own)$("ownX").onclick=function(){loadTask();};
-  $("fshow").onclick=showFree;$("fword").onkeydown=function(e){if(e.key==="Enter"){e.preventDefault();showFree();}};
+  $("fshow").onclick=showFree;$("fword").onkeydown=function(e){if(e.key==="Enter"){e.preventDefault();if(!st.V.length&&hasInk())freeCheck();else showFree();}};
   $("fsave").onclick=saveFree;
-  fb(st.own?"Напечатай своё слово по теме и нажми «Показать». Потом "+OWNDO[ownMode()]+" и нажми «Проверить».":"Напечатай слово и нажми «Показать». Разбери его значками и нажми «Проверить» — получишь оценку. Можно и написать слово ручкой на листе — тогда проверит учитель.","n");}
+  showCheck();
+  fb(st.own?"Напечатай своё слово по теме и нажми «Показать». Потом "+OWNDO[ownMode()]+" и нажми «Проверить».":"Напечатай слово и нажми «Показать». Разбери его значками и нажми «Проверить» — получишь оценку. Написал слово ручкой? Поставь значки, напечатай это слово в строке справа и нажми «Проверить» — увидишь правильный разбор и сравнишь.","n");}
 /* «Своё слово» в разделе: тот же лист, значки — по теме раздела */
 var OWNT={root:["r"],end:["e"]};
 var OWNTASK={root:"Напечатай своё слово и найди в нём корень.",end:"Напечатай своё слово и найди в нём окончание.",adj:"Напечатай своё прилагательное и разбери его по составу.",verb:"Напечатай свой глагол — в неопределённой форме или в настоящем времени — и разбери его.",past:"Напечатай свой глагол в прошедшем времени и разбери его."};
@@ -1245,7 +1253,7 @@ function showFree(){var w=($("fword").value||"").toLowerCase().replace(/[^а-я�
   var md=ownMode();$("fword").blur();stepDone([]);saveArm(false);$("fsave").hidden=md!=="all"||(!!F&&F.src!=="user");
   var note="";if(F&&F.list&&POSNEED[st.own]&&!F.list.some(function(S){return POSNEED[st.own].indexOf(S.pos)>=0;}))note="Для этой темы возьми "+POSNAME[st.own]+". Но и это слово можно разобрать. ";
   if(F){showCheck();fb(note+(md==="r"?"Найди корень и нажми «Проверить».":md==="e"?"Найди окончание и нажми «Проверить». Нулевое окончание — клеточка после слова.":"Разбери слово: начни с окончания. Когда закончишь, нажми «Проверить» — получишь оценку.")+(F.src==="user"?" Разбор этого слова сохранил учитель.":""),"n");}
-  else{$("next").hidden=true;fb(md==="all"?"Слова "+q(w)+" нет в словаре. Учитель может отметить правильный разбор и сохранить его.":"Слова "+q(w)+" нет в словаре тренажёра — напечатай другое слово.","n");}
+  else{fb(md==="all"?"Слова "+q(w)+" нет в словаре. Учитель может отметить правильный разбор и сохранить его.":"Слова "+q(w)+" нет в словаре тренажёра — напечатай другое слово.","n");}
   setTool(ownTools()[0]);}
 /* словарь учителя: отмеченный разбор становится правильным ответом (хранится на этом компьютере) */
 function saveArm(on){var b=$("fsave");if(!b)return;st.arm=on;b.classList.toggle("arm",on);
@@ -1277,35 +1285,63 @@ function gradeFree(){var V=st.V[0];if(!V||!V.vars)return;var C=gradeCats(),one=C
   var mk=$("rMk");mk.className="rmk m"+(mark||2);$("rNum").textContent=mark||"✗";
   $("rTxt").textContent=mark?"Оценка "+mark+" — "+MARKW[mark].replace(/!$/,"")+(mark===5?"!":""):"Пока неверно";
   $("rSub").textContent=(one?(mark?"Верно":"Исправь и проверь ещё раз"):"Верно "+best.sc+" из 5")+(st.tries>1?" · проверка № "+st.tries:"")+(st.src==="user"?" · разбор учителя":"");
-  $("rAns").hidden=true;$("rFix").hidden=ok;$("rShow").hidden=ok;$("rNew").hidden=!ok;$("res").hidden=false;
-  if(ok){win();toast("Верно!");confetti();fb("Оценка "+mark+"! "+doneLine(V),"");}
+  $("rAns").hidden=true;$("rFix").textContent="✎ Исправить";$("rFix").hidden=ok;$("rShow").hidden=ok;$("rNew").hidden=!ok;$("rOk").hidden=true;$("rList").hidden=false;$("res").hidden=false;
+  if(ok){win();toast("Верно!");salute();fb("Оценка "+mark+"! "+doneLine(V),"");}
   else{bad();fb((mark?"Оценка "+mark+". ":"")+"Ошибки отмечены красным — исправь их и снова нажми «Проверить».","bad");}}
 function cnt0(E,t){return E.filter(byT(t)).length;}
+function hasInk(){return !!wink.querySelector(".ink,.stamp");}
+function freeCheck(){
+  if(st.V.length){if(st.V[0].vars){gradeFree();return;}
+    fb("Слова "+q(st.V[0].w)+" нет в словаре тренажёра — разбор проверит учитель"+(ownMode()==="all"?" или сохранит его кнопкой «Учитель: сохранить разбор».":"."),"n");return;}
+  var w=(($("fword")||{}).value||"").toLowerCase().replace(/[^а-яё]/g,"");
+  if(!hasInk()){if(w){showFree();return;}
+    fb("Напечатай слово и нажми «Показать» — или напиши слово ручкой и поставь над ним значки. Потом нажми «Проверить».","n");bad();return;}
+  if(!w){fb("Ты написал слово ручкой. Напечатай это же слово в строке справа и снова нажми «Проверить» — покажу правильный разбор, сравни со своим.","n");
+    var i=$("fword");i.focus();i.classList.remove("ask");void i.offsetWidth;i.classList.add("ask");return;}
+  var F=findFree(w);
+  if(!F){fb("Слова "+q(w)+" нет в словаре тренажёра — этот разбор проверит учитель.","n");return;}
+  var E,S0;if(F.src==="user"){E=F.exp;S0={w:w,user:true};}else{var vs=[];F.list.forEach(function(S){vs=vs.concat(variants(S));});E=vs[0].exp;S0=vs[0].S;}
+  handCheck(w,E,S0);}
+function handCheck(w,E,S0){var C=gradeCats();st.hand={w:w,E:E,S:S0};resHide();
+  var mk=$("rMk");mk.className="rmk m4";$("rNum").textContent="?";
+  $("rTxt").textContent="Сравни со своим разбором";$("rSub").textContent="Правильный разбор слова «"+w+"» — ниже. Всё совпало?";
+  $("rList").innerHTML="";$("rList").hidden=true;
+  $("rFix").textContent="✗ Есть ошибки";$("rFix").hidden=false;$("rShow").hidden=true;$("rNew").hidden=true;$("rOk").hidden=false;
+  $("res").hidden=false;$("rAns").hidden=false;var host=$("rWord");host.innerHTML="";
+  var R=makeWord(host,w,fitFs(w,62,40,700),{fixed:true});place(R,host.offsetWidth/2,64,true);
+  var old=st.Sv;st.Sv=S0;showAll(R,E.filter(function(m){return C.indexOf(m.t)>=0;}));
+  $("rParts").textContent="Правильно: "+(ownMode()==="r"?((cnt0(E,"r")>1?"корни ":"корень ")+E.filter(byT("r")).map(function(x){return w.slice(x.a,x.b+1);}).join(", ")):ownMode()==="e"?(function(e){return e?(e.z?"окончание нулевое":"окончание -"+w.slice(e.a,e.b+1)):"окончания нет";})(E.filter(byT("e"))[0]):ansTxt(w,E,S0));
+  st.Sv=old;fb("Сравни значки на листе с правильным разбором: окончание, основа, корень, приставка, суффикс.","n");}
+$("rOk").onclick=function(){if(!st||!st.hand)return;var mk=$("rMk");mk.className="rmk";$("rNum").textContent="5";
+  $("rTxt").textContent="Верно! Молодец!";$("rSub").textContent="Разбор слова «"+st.hand.w+"» совпал с правильным.";
+  $("rOk").hidden=true;$("rFix").hidden=true;$("rNew").hidden=false;win();toast("Верно!");salute();fb("Молодец! Слово "+q(st.hand.w)+" разобрано верно.","");};
 function doneLine(V){return "Верно! "+q(V.w)+": "+ownAns(V)+".";}
 function ownAns(V){var m=ownMode(),E=V.exp,w=V.w;
   if(m==="r")return (cnt0(E,"r")>1?"корни ":"корень ")+E.filter(byT("r")).map(function(x){return w.slice(x.a,x.b+1);}).join(", ");
   if(m==="e"){var e=E.filter(byT("e"))[0];return e?(e.z?"окончание нулевое":"окончание -"+w.slice(e.a,e.b+1)):"окончания нет";}
   return ansTxt(w,E,st.Sv);}
 function resHide(){var r=$("res");if(r&&!r.hidden){r.hidden=true;$("rWord").innerHTML="";}}
-$("rFix").onclick=function(){resHide();fb("Исправь значки, отмеченные красным: сотри их ластиком или поставь заново. Потом нажми «Проверить».","n");};
+$("rFix").onclick=function(){var hand=!$("rOk").hidden;resHide();
+  fb(hand?"Исправь разбор на листе: лишние значки сотри ластиком, недостающие поставь. Потом снова нажми «Проверить».":"Исправь значки, отмеченные красным: сотри их ластиком или поставь заново. Потом нажми «Проверить».","n");};
 $("rShow").onclick=function(){var V=st.V[0];if(!V)return;var host=$("rWord");host.innerHTML="";$("rAns").hidden=false;
   var C=gradeCats(),R=makeWord(host,V.w,fitFs(V.w,62,40,700),{fixed:true});place(R,host.offsetWidth/2,64,true);showAll(R,V.exp.filter(function(m){return C.indexOf(m.t)>=0;}));
   $("rParts").textContent="Правильно: "+ownAns(V);$("rShow").hidden=true;$("rNew").hidden=false;};
-$("rNew").onclick=function(){resHide();st.V.forEach(function(V){V.el.remove();});st.V=[];st.S=null;st.src="";$("next").hidden=true;$("fsave").hidden=true;
+$("rNew").onclick=function(){resHide();st.V.forEach(function(V){V.el.remove();});st.V=[];st.S=null;st.src="";st.hand=null;st.done=false;$("fsave").hidden=true;showCheck();
+  if(hasInk()){var els=[].slice.call(wink.querySelectorAll(".ink,.stamp"));els.forEach(function(x){x.remove();});st.U.push({k:"clear",els:els});undoSync();}
   var i=$("fword");i.value="";i.focus();fb("Напечатай новое слово и нажми «Показать».","n");};
 
 /* ---------- конец задания ---------- */
 var toastT=null;function toast(t){var e=$("toast");e.textContent=t||"Верно!";e.classList.add("on");clearTimeout(toastT);toastT=setTimeout(function(){e.classList.remove("on");},900);}
 function miss(t){if(st.errs.indexOf(t)<0)st.errs.push(t);fb(t,"bad");bad();st.V.forEach(function(V){if(V.marks.some(function(m){return m.bad;})){V.el.classList.remove("shk");void V.el.offsetWidth;V.el.classList.add("shk");}});}
 function done(t){if(st.done)return;st.done=true;setTool(null);fb(t,"");
-  if(st.kind==="free"){win();toast("Верно!");confetti();$("next").hidden=true;stepDone(ORD());return;}
+  if(st.kind==="free"){win();toast("Верно!");salute();$("next").hidden=true;stepDone(ORD());return;}
   var ok=!st.errs.length;if(ok)firstTry++;res.push({w:wordOf(st),errs:st.errs.slice()});
   win();toast(ok?"Верно с первого раза!":"Верно!");drawProg();if(isFull(st.kind))stepDone(ORD());
   var n=$("next");n.hidden=false;n.className="";n.textContent=k+1<order.length?"Дальше →":"Итоги →";n.focus({preventScroll:true});}
 function wordOf(s){var S=s.S;if(s.kind==="learn")return S.t;if(s.kind==="root")return S.map(function(x){return x.w;}).join(", ");if(s.kind==="odd")return S.it.map(function(x){return x.w;}).join(", ");if(s.kind==="sch")return S.t;return S.w;}
 function onNext(){if(!st)return;
   if(st.kind==="learn"&&!st.done){learnNext();return;}
-  if(!st.done){if(st.kind==="free"){gradeFree();return;}if(isFull(st.kind))checkFull();else if(st.kind==="root")checkRoot();else if(st.kind==="end")checkEnd();else if(st.kind==="build")checkBuild();return;}
+  if(!st.done){if(st.kind==="free"){freeCheck();return;}if(isFull(st.kind))checkFull();else if(st.kind==="root")checkRoot();else if(st.kind==="end")checkEnd();else if(st.kind==="build")checkBuild();return;}
   if(st.kind==="free")return;
   k++;if(k<order.length){loadTask();return;}finish();}
 function finish(){var er=res.filter(function(r){return r.errs.length;}).length,stars=er<=2?3:er<=6?2:1;
@@ -1315,6 +1351,26 @@ function finish(){var er=res.filter(function(r){return r.errs.length;}).length,s
   var h="";res.forEach(function(r){if(!r.errs.length)return;h+='<div class="it"><div class="fs">'+esc(r.w)+'</div><ul>'+r.errs.map(function(e){return "<li>"+e.replace(/<[^>]+>/g,"")+"</li>";}).join("")+'</ul></div>';});
   if(!h)h='<div class="nice">Все задания выполнены без ошибок! 🎉</div>';$("frev").innerHTML=h;
   var i=STAGES.indexOf(stage);$("fNext").hidden=i>=STAGES.length-1;$("toast").classList.remove("on");$("fin").classList.add("on");win();confetti();}
+/* салют: ракеты взлетают и рассыпаются огнями */
+function boom(){if(!sound)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();var n=ac.sampleRate*.4|0,b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);
+  for(var i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);var s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();
+  f.type="lowpass";f.frequency.value=1100;g.gain.value=.22;s.buffer=b;s.connect(f);f.connect(g);g.connect(ac.destination);s.start();}catch(e){}}
+function salute(){var old=document.querySelector("canvas.salute");if(old)old.remove();
+  var cv=document.createElement("canvas");cv.className="salute";cv.width=1600;cv.height=900;$("stage").appendChild(cv);
+  var g=cv.getContext("2d"),P=[],R=[],cols=["#FFE14A","#F2477E","#1FD8A4","#A88BFF","#4FA3FF","#FF8A3D"],t0=null;
+  var red=false;try{red=window.matchMedia("(prefers-reduced-motion: reduce)").matches;}catch(e){}
+  var NR=red?3:8;
+  for(var i=0;i<NR;i++)R.push({x:220+Math.random()*1160,y:900,vy:-(14+Math.random()*4.5),c:cols[i%cols.length],t:i*(red?380:240),done:false});
+  function burst(r){var k=red?40:80;for(var j=0;j<k;j++){var a=j/k*Math.PI*2+Math.random()*.12,sp=2.5+Math.random()*5.5;
+      P.push({x:r.x,y:r.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,l:1,d:.009+Math.random()*.008,c:Math.random()<.22?"#FFFFFF":r.c});}boom();}
+  function f(now){if(t0===null)t0=now;var t=now-t0;
+    g.globalCompositeOperation="destination-out";g.fillStyle="rgba(0,0,0,.22)";g.fillRect(0,0,1600,900);g.globalCompositeOperation="source-over";
+    R.forEach(function(r){if(r.done||t<r.t)return;r.y+=r.vy;r.vy+=.2;g.fillStyle=r.c;g.beginPath();g.arc(r.x,r.y,5,0,7);g.fill();
+      g.fillStyle="rgba(255,225,74,.6)";g.beginPath();g.arc(r.x,r.y+9,3,0,7);g.fill();if(r.vy>-1.5){r.done=true;burst(r);}});
+    P.forEach(function(p){p.x+=p.vx;p.y+=p.vy;p.vx*=.986;p.vy=p.vy*.986+.06;p.l-=p.d;if(p.l>0){g.globalAlpha=p.l;g.fillStyle=p.c;g.beginPath();g.arc(p.x,p.y,3.6,0,7);g.fill();}});
+    g.globalAlpha=1;P=P.filter(function(p){return p.l>0;});
+    if(t<5000&&(P.length||R.some(function(r){return !r.done;})))requestAnimationFrame(f);else cv.remove();}
+  requestAnimationFrame(f);}
 function confetti(){var cols=["#FFE14A","#F2477E","#1FD8A4","#A88BFF","#4FA3FF"];for(var i=0;i<60;i++){var d=document.createElement("div");d.className="conf";
   d.style.left=Math.random()*1600+"px";d.style.background=cols[i%5];d.style.animationDuration=(1.6+Math.random()*1.6)+"s";d.style.animationDelay=(Math.random()*.6)+"s";$("stage").appendChild(d);setTimeout(function(x){return function(){x.remove();};}(d),3600);}}
 function onTip(){if(!st||st.done)return;st.tips++;var S=st.S;
@@ -1455,7 +1511,7 @@ $("tmBody").innerHTML=
  '<div class="bx"><h4>3.2 Прилагательные</h4><p>Разбор по составу с изменением по родам: красив-ый, зим-н-яя, лет-н-ее. Суффиксы -н-, -ск-, -ов-, -ив-, -лив-, -ист-, -ян-.</p></div>'+
  '<div class="bx"><h4>3.3 Глагол: -ть и лицо</h4><p>Неопределённая форма и личные окончания (лет-ит, при-нос-ит). Методика «-ть — суффикс»: окончания нет, -ть/-ти — суффиксы и в основу не входят (рис-). Методика «-ть — окончание»: -ть/-ти обводятся рамкой, основа — всё слово без окончания (рисова-). Переключатель — на главном экране и прямо в задании (кнопка «Методика» вверху листа).</p></div>'+
  '<div class="bx"><h4>3.4 Прошедшее время</h4><p>Окончание по родам и числам, в мужском роде — нулевое: по-стро-и-л□, при-лет-е-л-а. Основа: «-ть — суффикс» — прилет- (без -л- и суффикса перед ним); «-ть — окончание» — прилетел- (всё слово без окончания).</p></div>'+
- '<div class="bx wide"><h4>✍ Чистый лист</h4><p>Для слов из учебника: слово можно напечатать (оно появится прописью и размечается значками) или написать ручкой и поставить значки над ним вручную. После «Проверить» тренажёр показывает итог: какие части слова найдены верно, и ставит <b>оценку</b> (5 — всё верно, каждая ошибка — минус балл). В словаре тренажёра больше 450 школьных слов со всеми формами: «собирала», «подснежники», «лесная», «рисуют». Если слова нет, учитель отмечает правильный разбор и нажимает «Учитель: сохранить разбор» — разбор запоминается на этом компьютере, и дальше слово проверяется само.</p></div></div>'+
+ '<div class="bx wide"><h4>✍ Чистый лист</h4><p>Для слов из учебника: слово можно напечатать (оно появится прописью и размечается значками) или написать ручкой и поставить значки над ним вручную. После «Проверить» тренажёр показывает итог: какие части слова найдены верно, и ставит <b>оценку</b> (5 — всё верно, каждая ошибка — минус балл); когда всё верно — <b>салют</b>. Слово написано ручкой: поставьте значки, напечатайте это слово в строке и нажмите «Проверить» — появится правильный разбор для сравнения; совпало — «✓ Всё совпало», и тоже салют. В словаре тренажёра больше 450 школьных слов со всеми формами: «собирала», «подснежники», «лесная», «рисуют». Если слова нет, учитель отмечает правильный разбор и нажимает «Учитель: сохранить разбор» — разбор запоминается на этом компьютере, и дальше слово проверяется само.</p></div></div>'+
  '<h3><i>2</i>Методические замечания</h3><div class="att">В разных учебниках встречаются разные варианты разбора. Кнопкой <b>⚙ Варианты ответов</b> вы выбираете, какой вариант тренажёр считает верным (или засчитывает оба): суффиксы в глаголах на -овать, суффикс -ну-, -ть в неопределённой форме. Настройка сохраняется на этом компьютере и меняет задания, подсказки, памятку и мини-уроки.</div><ul class="tips">'+
  '<li>Разбор — по традиции начальной школы (учебники Канакиной, Рамзаевой): приставка — уголок, корень — дуга, суффикс — «крышечка», окончание — рамка, основа — скобка снизу.</li>'+
  '<li>Соединительная гласная в сложных словах (пар<b>о</b>ход) не обозначается, основа включает оба корня.</li>'+
