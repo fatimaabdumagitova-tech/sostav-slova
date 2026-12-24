@@ -575,6 +575,10 @@ canvas.salute{position:absolute;left:0;top:0;width:1600px;height:900px;z-index:6
 @keyframes askp{0%,100%{box-shadow:0 0 0 0 #FFE14A00}40%{box-shadow:0 0 0 8px #FFE14A}}
 #fword.ask{animation:askp .9s 2}
 
+#wtools button#wAll{color:#D23B3B;border-color:#F3B6B6;box-shadow:0 4px 0 #F0C9C9;gap:0}
+#wtools button#wAll small{line-height:1.05}
+#wtools button#wAll[hidden]{display:none}
+
 </style>
 </head>
 <body>
@@ -622,6 +626,7 @@ canvas.salute{position:absolute;left:0;top:0;width:1600px;height:900px;z-index:6
         <button id="wEr" title="Ластик: нажми на запись или на значок, чтобы стереть">🧽<small>ластик</small></button>
         <button id="wUndo" title="Отменить последнее действие" disabled>↶<small>отменить</small></button>
         <button id="wClr" title="Стереть всё, что написано ручкой" disabled>🗑<small>стереть</small></button>
+        <button id="wAll" title="Удалить всё с листа: слово, значки и записи ручкой" hidden disabled><svg viewBox="0 0 30 28" aria-hidden="true"><rect x="5" y="2" width="20" height="24" rx="3" fill="#fff" stroke="currentColor" stroke-width="2.6"/><path d="M10 9.5l10 9M20 9.5l-10 9" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg><small>удалить</small><small>всё</small></button>
       </div>
       <div id="area"></div>
       <svg id="wink" aria-label="Лист для записей ручкой"></svg>
@@ -1218,8 +1223,8 @@ function loadFree(){setTask(st.own?(OWNTASK[st.own]||"Напечатай сво�
   $("hrow").innerHTML='<div class="finp" style="width:100%"><input id="fword" type="text" autocomplete="off" spellcheck="false" placeholder="'+(st.own?"своё слово":"слово")+'" aria-label="Слово для разбора"><button class="abtn" id="fshow">Показать</button></div><button class="abtn" id="tip"'+(st.own?"":' style="flex:1 1 100%"')+'>💡 Подсказка</button>'+(st.own?'<button class="abtn" id="ownX" title="Вернуться к заданиям раздела">← К заданиям</button>':'')+'<button class="abtn tch" id="fsave" hidden title="Для учителя: сохранить отмеченный разбор как правильный">👩‍🏫 Учитель: сохранить разбор</button>';
   $("tip").onclick=onTip;toolBtns(ownTools());if(st.own)$("ownX").onclick=function(){loadTask();};
   $("fshow").onclick=showFree;$("fword").onkeydown=function(e){if(e.key==="Enter"){e.preventDefault();if(!st.V.length&&hasInk())freeCheck();else showFree();}};
-  $("fsave").onclick=saveFree;
-  showCheck();
+  $("fsave").onclick=saveFree;$("fword").oninput=undoSync;
+  showCheck();undoSync();
   fb(st.own?"Напечатай слово и нажми «Показать». Потом "+OWNDO[ownMode()]+" и нажми «Проверить».":"Напечатай слово и нажми «Показать» или напиши его ручкой. Поставь значки и нажми «Проверить».","n");}
 /* «Своё слово» в разделе: тот же лист, значки — по теме раздела */
 var OWNT={root:["r"],end:["e"]};
@@ -1245,7 +1250,7 @@ function findFree(w){var u=UD[normE(w)];if(u&&u.length)return {src:"user",exp:u}
   var a=MORPH.analyze(w);if(a.length)return {src:"lex",list:a};
   return null;}
 function showFree(){var w=($("fword").value||"").toLowerCase().replace(/[^а-яё]/g,"");if(!w){fb("Напечатай слово русскими буквами.","n");return;}
-  st.done=false;st.errs=[];st.tries=0;resHide();st.V.forEach(function(V){V.el.remove();});st.U=st.U.filter(function(u){return u.k!=="mark"&&u.k!=="unmark";});undoSync();
+  st.done=false;st.errs=[];st.tries=0;resHide();st.V.forEach(function(V){V.el.remove();});st.U=st.U.filter(function(u){return u.k!=="mark"&&u.k!=="unmark"&&u.k!=="wipe";});undoSync();
   var V=makeWord(area,w,fitFs(w,150,70,880),{});place(V,612,254,true);st.V=[V];V.exp=null;V.vars=null;st.S=null;
   var F=findFree(w);st.src=F?F.src:"";
   if(F&&F.src==="user"){st.S={w:w,user:true};V.vars=[{m:null,exp:F.exp.map(function(m){return {t:m.t,a:m.a,b:m.b,z:m.z};}),S:st.S}];V.exp=V.vars[0].exp;st.Sv=st.S;}
@@ -1407,13 +1412,29 @@ function commit(V,a,b){clearHl(V);pend=null;resHide();var t=tool,n=V.L.length;if
   m.nw=1;V.marks.push(m);drawMarks(V);st.U.push({k:"mark",V:V,add:m,rem:rem});undoSync();tick();
   if(isFull(st.kind)){stepDone([]);}
   if(!st.done)fb(NM[t]+" отмечен"+({e:"о",b:"а",r:"",p:"а",s:""}[t])+". "+(isFull(st.kind)&&st.S?"Отметь следующую часть или нажми «Проверить».":st.kind==="root"?"Отметь корень во всех словах и нажми «Проверить».":st.kind==="end"?"Нажми «Проверить».":""),"n");}
-function undoSync(){var n=st?st.U.length:0;$("wUndo").disabled=!n;$("undoW").disabled=!n;$("wClr").disabled=!(wink.querySelector(".ink,.stamp"));}
+function undoSync(){var n=st?st.U.length:0;$("wUndo").disabled=!n;$("undoW").disabled=!n;$("wClr").disabled=!(wink.querySelector(".ink,.stamp"));
+  var wa=$("wAll");wa.hidden=!(st&&st.kind==="free");wa.disabled=!canWipe();}
+/* «Удалить всё» на чистом листе: слово, значки, записи ручкой и результат — одним нажатием; «Отменить» возвращает всё */
+function canWipe(){var i=$("fword");return !!(st&&st.kind==="free"&&(st.V.length||hasInk()||(i&&i.value.trim())));}
+function wipeAll(){if(!canWipe())return;pend=null;drag=null;
+  var ink=[].slice.call(wink.querySelectorAll(".ink,.stamp")),i=$("fword");
+  var u={k:"wipe",V:st.V,ink:ink,txt:i?i.value:"",S:st.S,Sv:st.Sv,src:st.src,hand:st.hand,done:st.done,errs:st.errs,tries:st.tries,U:st.U,fsave:$("fsave")?$("fsave").hidden:true};
+  resHide();st.V.forEach(function(V){V.el.remove();});ink.forEach(function(x){x.remove();});
+  st.V=[];st.S=null;st.Sv=null;st.src="";st.hand=null;st.done=false;st.errs=[];st.tries=0;st.U=[u];
+  if($("fsave"))$("fsave").hidden=true;if(i)i.value="";stepDone([]);showCheck();undoSync();
+  fb("Лист чистый. Напечатай новое слово и нажми «Показать» или напиши его ручкой.","n");}
+function unwipe(u){resHide();st.V.forEach(function(V){V.el.remove();});
+  u.V.forEach(function(V){area.appendChild(V.el);drawMarks(V);});u.ink.forEach(function(x){wink.appendChild(x);});
+  st.V=u.V;st.S=u.S;st.Sv=u.Sv;st.src=u.src;st.hand=u.hand;st.done=false;st.errs=u.errs;st.tries=u.tries;st.U=u.U;
+  var i=$("fword");if(i)i.value=u.txt;if($("fsave"))$("fsave").hidden=u.fsave;showCheck();
+  fb("Всё вернулось на лист.","n");}
 function undo(){if(!st)return;var u=st.U.pop();if(!u)return;if(u.k==="mark"||u.k==="unmark")resHide();
   if(u.k==="mark"){u.V.marks=u.V.marks.filter(function(x){return x!==u.add;}).concat(u.rem);drawMarks(u.V);}
   else if(u.k==="unmark"){u.V.marks.push(u.m);drawMarks(u.V);}
   else if(u.k==="pen"||u.k==="stamp"){u.el.remove();}
   else if(u.k==="erase"){wink.appendChild(u.el);}
   else if(u.k==="clear"){u.els.forEach(function(x){wink.appendChild(x);});}
+  else if(u.k==="wipe"){unwipe(u);}
   if(isFull(st.kind))stepDone([]);undoSync();}
 var SVGNS="http://www.w3.org/2000/svg";
 function stampD(t,x1,y1,x2,y2){var E=86,a=Math.min(x1,x2),b=Math.max(x1,x2),f=function(v){return Math.round(v);};
@@ -1459,7 +1480,7 @@ book.addEventListener("pointerup",endPtr);book.addEventListener("pointercancel",
 
 $("wPen").onclick=function(){setTool(tool==="pen"?null:"pen");if(tool==="pen")fb("Ручка: пиши на листе — например, однокоренные слова или формы слова.","n");};
 $("wEr").onclick=function(){setTool(tool==="er"?null:"er");if(tool==="er")fb("Ластик: нажми на значок или запись ручкой, чтобы стереть.","n");};
-$("wUndo").onclick=undo;$("undoW").onclick=undo;
+$("wUndo").onclick=undo;$("undoW").onclick=undo;$("wAll").onclick=wipeAll;
 $("wClr").onclick=function(){var els=[].slice.call(wink.querySelectorAll(".ink,.stamp"));if(!els.length)return;els.forEach(function(x){x.remove();});st.U.push({k:"clear",els:els});undoSync();};
 $("next").onclick=onNext;
 $("spk").onclick=function(){if(!st)return;var S=st.S;
@@ -1518,7 +1539,7 @@ $("tmBody").innerHTML=
  '<div class="bx"><h4>3.2 Прилагательные</h4><p>Разбор по составу с изменением по родам: красив-ый, зим-н-яя, лет-н-ее. Суффиксы -н-, -ск-, -ов-, -ив-, -лив-, -ист-, -ян-.</p></div>'+
  '<div class="bx"><h4>3.3 Глагол: -ть и лицо</h4><p>Неопределённая форма и личные окончания (лет-ит, при-нос-ит). Методика «-ть — суффикс»: окончания нет, -ть/-ти — суффиксы и в основу не входят (рис-). Методика «-ть — окончание»: -ть/-ти обводятся рамкой, основа — всё слово без окончания (рисова-). Переключатель — на главном экране и прямо в задании (кнопка «Методика» вверху листа).</p></div>'+
  '<div class="bx"><h4>3.4 Прошедшее время</h4><p>Окончание по родам и числам, в мужском роде — нулевое: по-стро-и-л□, при-лет-е-л-а. Основа: «-ть — суффикс» — прилет- (без -л- и суффикса перед ним); «-ть — окончание» — прилетел- (всё слово без окончания).</p></div>'+
- '<div class="bx wide"><h4>✍ Чистый лист</h4><p>Для слов из учебника: слово можно напечатать (оно появится прописью и размечается значками) или написать ручкой и поставить значки над ним вручную. После «Проверить» тренажёр показывает итог: какие части слова найдены верно, и ставит <b>оценку</b> (5 — всё верно, каждая ошибка — минус балл); когда всё верно — <b>салют</b>. Слово написано ручкой: поставьте значки, напечатайте это слово в строке и нажмите «Проверить» — появится правильный разбор для сравнения; совпало — «✓ Всё совпало», и тоже салют. В словаре тренажёра больше 450 школьных слов со всеми формами: «собирала», «подснежники», «лесная», «рисуют». Если слова нет, учитель отмечает правильный разбор и нажимает «Учитель: сохранить разбор» — разбор запоминается на этом компьютере, и дальше слово проверяется само.</p></div></div>'+
+ '<div class="bx wide"><h4>✍ Чистый лист</h4><p>Для слов из учебника: слово можно напечатать (оно появится прописью и размечается значками) или написать ручкой и поставить значки над ним вручную. После «Проверить» тренажёр показывает итог: какие части слова найдены верно, и ставит <b>оценку</b> (5 — всё верно, каждая ошибка — минус балл); когда всё верно — <b>салют</b>. Слово написано ручкой: поставьте значки, напечатайте это слово в строке и нажмите «Проверить» — появится правильный разбор для сравнения; совпало — «✓ Всё совпало», и тоже салют. Кнопка <b>«удалить всё»</b> слева одним нажатием очищает лист: слово, значки и записи ручкой; если нажали случайно, «отменить» вернёт всё. В словаре тренажёра больше 450 школьных слов со всеми формами: «собирала», «подснежники», «лесная», «рисуют». Если слова нет, учитель отмечает правильный разбор и нажимает «Учитель: сохранить разбор» — разбор запоминается на этом компьютере, и дальше слово проверяется само.</p></div></div>'+
  '<h3><i>2</i>Методические замечания</h3><div class="att">В разных учебниках встречаются разные варианты разбора. Кнопкой <b>⚙ Варианты ответов</b> вы выбираете, какой вариант тренажёр считает верным (или засчитывает оба): суффиксы в глаголах на -овать, суффикс -ну-, -ть в неопределённой форме. Настройка сохраняется на этом компьютере и меняет задания, подсказки, памятку и мини-уроки.</div><ul class="tips">'+
  '<li>Разбор — по традиции начальной школы (учебники Канакиной, Рамзаевой): приставка — уголок, корень — дуга, суффикс — «крышечка», окончание — рамка, основа — скобка снизу.</li>'+
  '<li>Соединительная гласная в сложных словах (пар<b>о</b>ход) не обозначается, основа включает оба корня.</li>'+
